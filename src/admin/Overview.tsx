@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { StatusBadge, cx } from '../components/ui'
 import { fmtDate, fmtLong, fmtTime, inr, today } from '../lib/dates'
 import { useStore } from '../lib/store'
+import { SHARED } from '../lib/remote'
 import { VISIT } from '../lib/types'
 import { AppointmentDetail, QuickActions } from './AppointmentDetail'
 import { PageHead, Panel } from './Shell'
@@ -45,11 +46,11 @@ export default function Overview() {
               <button onClick={() => setOpen(a.id)} className="min-w-0 flex-1 rounded-lg text-left hover:text-teal"><span className="block truncate font-semibold">{a.patient.name}</span><span className="block text-sm text-muted">{fmtDate(a.date)}, {fmtTime(a.time)}, {name(a.doctorId)}</span></button>
               <StatusBadge status={a.status} /><QuickActions a={a} />
             </li>
-          ))}</ul> : <p className="py-4 text-muted">No website bookings in this browser yet. Bookings made on another device or at another web address don’t appear here.</p>}
+          ))}</ul> : <p className="py-4 text-muted">{SHARED ? 'No website bookings yet. New ones appear here within a few seconds, from any device.' : 'No website bookings in this browser yet. Bookings made on another device or at another web address don’t appear here.'}</p>}
         </Panel>
       </div>
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
-        <Panel title="Revenue, sample data" action={<Toggle label="Period" value={span} onChange={setSpan} options={[['week', 'Weekly'], ['month', 'Monthly']]} />}><WithTable data={data}><RevenueChart data={data} height={280} /></WithTable></Panel>
+        <Panel title={SHARED ? 'Revenue' : 'Revenue, sample data'} action={<Toggle label="Period" value={span} onChange={setSpan} options={[['week', 'Weekly'], ['month', 'Monthly']]} />}><WithTable data={data}><RevenueChart data={data} height={280} /></WithTable></Panel>
         <Panel title="Waiting for confirmation" action={<Link to="/admin/appointments?status=pending&when=all" className="text-sm font-semibold text-teal-dark underline underline-offset-4">See all {waiting.length}</Link>}>
           {waiting.length ? <ul>{waiting.slice(0, 5).map((a) => (
             <li key={a.id} className="flex items-center gap-2 border-b border-line py-2.5 last:border-0">

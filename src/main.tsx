@@ -5,7 +5,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Button, Toaster } from './components/ui'
 import './index.css'
-import { resetDemo } from './lib/store'
+import { ready, resetDemo } from './lib/store'
 import Home from './pages/Home'
 import { ArticlePage, DemoPage, InsightsPage, NotFound } from './pages/Reading'
 
@@ -38,7 +38,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-createRoot(document.getElementById('root')!).render(
+void ready.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Boundary>
       <MotionConfig reducedMotion="user">
@@ -70,4 +70,4 @@ createRoot(document.getElementById('root')!).render(
       </MotionConfig>
     </Boundary>
   </StrictMode>,
-)
+))

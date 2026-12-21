@@ -7,6 +7,7 @@ import { Head } from '../components/home/Head'
 import { Button, DoctorPhoto, Field, LinkButton, Modal, StatusBadge, cx, toast } from '../components/ui'
 import { fmtDate, fmtLong, fmtTime, inr, nowTime, today } from '../lib/dates'
 import { cleanPhone, findAppointment, isPhone, setStatus, useStore } from '../lib/store'
+import { SHARED } from '../lib/remote'
 import { PAYMENT, VISIT, type Appointment } from '../lib/types'
 
 const Progress = ({ a }: { a: Appointment }) => {
@@ -36,16 +37,22 @@ export default function Track() {
   const [phone, setPhone] = useState('')
   const [err, setErr] = useState<{ id?: string; phone?: string; form?: string }>({})
   const [found, setFound] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [ask, setAsk] = useState(false)
   const appt = s.appointments.find((a) => a.id === found)
   const doc = appt && s.doctors.find((d) => d.id === appt.doctorId)
   const upcoming = appt && (appt.date > today() || (appt.date === today() && appt.time > nowTime()))
 
-  const look = (i: string, p: string) => {
+  const look = async (i: string, p: string) => {
     const e: typeof err = {}
     if (!/^(AUR-?)?[A-Z0-9]{6}$/i.test(i.trim())) e.id = 'IDs look like AUR-7KM2QX'
     if (!isPhone(p)) e.phone = 'Enter the 10-digit number used when booking'
-    const hit = Object.keys(e).length ? undefined : findAppointment(i, cleanPhone(p))
+    let hit: Appointment | undefined
+    if (!Object.keys(e).length) {
+      setBusy(true)
+      try { hit = await findAppointment(i, cleanPhone(p)) } catch (x) { e.form = (x as Error).message }
+      setBusy(false)
+    }
     if (!Object.keys(e).length && !hit) e.form = 'No booking matches that ID and mobile number. Check both and try again.'
     setErr(e)
     setFound(hit?.id ?? null)
@@ -55,12 +62,12 @@ export default function Track() {
     if (!a) return toast('No sample bookings are left. Make one from the booking page.', 'bad')
     setId(a.id)
     setPhone(a.patient.phone)
-    look(a.id, a.patient.phone)
+    void look(a.id, a.patient.phone)
   }
-  const cancel = () => {
+  const cancel = async () => {
     if (!appt) return
-    const r = setStatus(appt.id, 'cancelled')
     setAsk(false)
+    const r = await setStatus(appt.id, 'cancelled')
     toast(r.ok ? 'Appointment cancelled. The slot is open again.' : r.error, r.ok ? 'good' : 'bad')
   }
   return (
@@ -68,12 +75,12 @@ export default function Track() {
       <div className="wrap grid items-start gap-10 lg:grid-cols-[1fr_1.25fr] lg:gap-16">
         <div>
           <Head as="h1" title="Track your booking">See its status, download the receipt or cancel.</Head>
-          <form noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); look(id, phone) }} className="glass mt-8 grid gap-4 rounded-[2rem] p-6">
+          <form noValidate onSubmit={(e: FormEvent) => { e.preventDefault(); void look(id, phone) }} className="glass mt-8 grid gap-4 rounded-[2rem] p-6">
             <Field label="Appointment ID" error={err.id}>{(a) => <input {...a} className="field uppercase placeholder:normal-case" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="AUR-7KM2QX" value={id} onChange={(e) => { setId(e.target.value); setErr({}) }} />}</Field>
             <Field label="Mobile number" error={err.phone}>{(a) => <input {...a} type="tel" inputMode="tel" autoComplete="off" className="field" value={phone} onChange={(e) => { setPhone(e.target.value); setErr({}) }} />}</Field>
             {err.form && <p role="alert" className="rounded-xl bg-alert-100 px-4 py-3 text-sm font-medium text-alert">{err.form}</p>}
-            <Button type="submit">Find my booking</Button>
-            <Button variant="ghost" size="sm" onClick={sample}>Show me a sample booking</Button>
+            <Button type="submit" disabled={busy}>{busy ? 'Looking' : 'Find my booking'}</Button>
+            {!SHARED && <Button variant="ghost" size="sm" onClick={sample}>Show me a sample booking</Button>}
           </form>
         </div>
         {appt && doc ? (

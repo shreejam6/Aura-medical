@@ -2,6 +2,7 @@ import { Clock, Mail, MapPin, Phone, Siren } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { CLINIC } from '../../data/content'
 import { addMessage, cleanPhone, isEmail, isPhone } from '../../lib/store'
+import { SHARED } from '../../lib/remote'
 import { Button, CallButton, Field, LinkButton, Modal, anchorLook, toast } from '../ui'
 import { Head } from './Head'
 
@@ -52,7 +53,7 @@ export const Contact = () => {
     setF({ ...f, [k]: e.target.value })
     setErr({ ...err, [k]: undefined })
   }
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const x: Partial<typeof BLANK> = {}
     if (f.name.trim().length < 2) x.name = 'Enter your name'
@@ -60,7 +61,8 @@ export const Contact = () => {
     if (f.text.trim().length < 10) x.text = 'Add a little more detail, at least 10 characters'
     setErr(x)
     if (Object.keys(x).length) return
-    addMessage({ name: f.name.trim(), contact: isPhone(f.contact) ? cleanPhone(f.contact) : f.contact.trim(), text: f.text.trim() })
+    const failed = await addMessage({ name: f.name.trim(), contact: isPhone(f.contact) ? cleanPhone(f.contact) : f.contact.trim(), text: f.text.trim() })
+    if (failed) return toast(failed, 'bad')
     setF(BLANK)
     toast('Message saved. You can read it in the admin dashboard.')
   }
@@ -84,7 +86,7 @@ export const Contact = () => {
             <p className="flex items-center gap-2 text-sm text-muted"><Mail className="size-4" />{CLINIC.email}</p>
             <Field label="Name" error={err.name}>{(a) => <input {...a} className="field" autoComplete="off" value={f.name} onChange={put('name')} />}</Field>
             <Field label="Email or mobile number" error={err.contact}>{(a) => <input {...a} className="field" autoComplete="off" value={f.contact} onChange={put('contact')} />}</Field>
-            <Field label="How can we help?" error={err.text} hint="Stays in this browser. Please don’t share real medical details.">{(a) => <textarea {...a} rows={4} maxLength={600} className="field" value={f.text} onChange={put('text')} />}</Field>
+            <Field label="How can we help?" error={err.text} hint={SHARED ? 'Goes to the demo admin. Please don’t share real medical details.' : 'Stays in this browser. Please don’t share real medical details.'}>{(a) => <textarea {...a} rows={4} maxLength={600} className="field" value={f.text} onChange={put('text')} />}</Field>
             <Button type="submit">Send message</Button>
           </form>
         </div>

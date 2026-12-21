@@ -58,13 +58,13 @@ export default function Appointments() {
                 <thead className="text-sm text-muted"><tr>{['Patient', 'When', 'Doctor', 'Visit', 'Fee', 'Status', ''].map((h, i) => <th key={i} className="px-3 py-3 font-medium first:pl-6">{h || <span className="sr-only">Actions</span>}</th>)}</tr></thead>
                 <tbody>{rows.map((a) => (
                   <tr key={a.id} className="border-t border-line hover:bg-mist">
-                    <td className="py-2.5 pr-3 pl-6"><button onClick={() => setOpen(a.id)} className="rounded-lg text-left hover:text-teal"><span className="block font-semibold whitespace-nowrap">{a.patient.name}<WebTag a={a} /></span><span className="block text-sm text-muted">{a.id}</span></button></td>
-                    <td className="px-3 whitespace-nowrap">{fmtDate(a.date)}<span className="block text-sm text-muted">{fmtTime(a.time)}</span></td>
-                    <td className="px-3 whitespace-nowrap">{names.get(a.doctorId) ?? 'Removed doctor'}</td>
-                    <td className="px-3 whitespace-nowrap">{VISIT[a.type].short}</td>
+                    <td className="py-2.5 pr-3 pl-6"><button onClick={() => setOpen(a.id)} className="rounded-lg text-left hover:text-teal"><span className="block font-semibold whitespace-nowrap">{a.patient.name}</span><span className="block text-sm text-muted">{a.id}<WebTag a={a} /></span></button></td>
+                    <td className="px-2.5 whitespace-nowrap">{fmtDate(a.date)}<span className="block text-sm text-muted">{fmtTime(a.time)}</span></td>
+                    <td className="px-2.5 whitespace-nowrap">{names.get(a.doctorId) ?? 'Removed doctor'}</td>
+                    <td className="px-2.5 whitespace-nowrap">{VISIT[a.type].short}</td>
                     <td className="px-3">{inr(a.fee)}</td>
                     <td className="px-3"><StatusBadge status={a.status} /></td>
-                    <td className="py-2 pr-5 pl-3"><span className="flex items-center justify-end gap-2"><QuickActions a={a} /><StatusSelect a={a} /></span></td>
+                    <td className="py-2 pr-4 pl-1"><span className="flex items-center justify-end gap-2"><QuickActions a={a} /><StatusSelect a={a} /></span></td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -77,7 +77,7 @@ export default function Appointments() {
             ))}</ul>
             <div className="flex items-center justify-between gap-3 border-t border-line p-4 text-sm"><span className="text-muted">Page {page} of {pages}</span><span className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => put('page', String(page - 1))}><ChevronLeft className="size-4" />Previous</Button><Button size="sm" variant="outline" disabled={page >= pages} onClick={() => put('page', String(page + 1))}>Next<ChevronRight className="size-4" /></Button></span></div>
           </>
-        ) : <div className="p-5"><Empty title="No appointments match"><p>Try another date range or clear the filters.</p><Button className="mt-5" onClick={() => setQ({ when: 'all' }, { replace: true })}>Clear filters</Button></Empty></div>}
+        ) : <div className="p-5">{s.appointments.length ? <Empty title="No appointments match"><p>Try another date range or clear the filters.</p><Button className="mt-5" onClick={() => setQ({ when: 'all' }, { replace: true })}>Clear filters</Button></Empty> : <Empty title="No appointments yet"><p>Bookings from the website appear here.</p></Empty>}</div>}
       </Panel>
       <AppointmentDetail id={open} onClose={() => setOpen(null)} />
     </>

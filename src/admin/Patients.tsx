@@ -37,7 +37,7 @@ export default function Patients() {
             <span className="text-sm max-md:hidden">{x.visits.length} {x.visits.length === 1 ? 'booking' : 'bookings'}</span>
             <span className="text-right font-semibold max-md:order-4">{inr(x.spent)}</span>
           </button></li>
-        ))}</ul> : <div className="p-5"><Empty title="No patients match"><p>Check the spelling, or search by mobile number.</p></Empty></div>}
+        ))}</ul> : <div className="p-5"><Empty title={all.length ? 'No patients match' : 'No patients yet'}><p>{all.length ? 'Check the spelling, or search by mobile number.' : 'Patients appear here after their first booking.'}</p></Empty></div>}
         {list.length > max && <div className="p-4 text-center"><Button variant="outline" size="sm" onClick={() => setMax(max + 20)}>Show 20 more</Button></div>}
       </Panel>
       <Modal open={!!p} onClose={() => setOpen(null)} title={p?.name ?? ''}>

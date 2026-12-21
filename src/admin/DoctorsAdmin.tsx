@@ -4,6 +4,7 @@ import { Button, DoctorPhoto, Field, LinkButton, Modal, cx, toast } from '../com
 import { ALL_SLOTS, SPECIALTIES, range } from '../data/doctors'
 import { DAYS, daysLabel, fmtTime, inr, today } from '../lib/dates'
 import { saveDoctor, useStore } from '../lib/store'
+import { SHARED } from '../lib/remote'
 import type { Doctor } from '../lib/types'
 import { PageHead } from './Shell'
 
@@ -36,7 +37,7 @@ const Editor = ({ start, onDone }: { start: Form; onDone: () => void }) => {
     if (!file.type.startsWith('image/')) return toast('Choose an image file, such as a JPG or PNG', 'bad')
     try { put({ photo: await shrink(file), cutout: undefined }) } catch { toast('That image couldn’t be read. Try a JPG or PNG.', 'bad') }
   }
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const x: Errors = {}
     const bare = f.name.replace(/^dr\.?\s*/i, '').trim()
@@ -56,11 +57,12 @@ const Editor = ({ start, onDone }: { start: Form; onDone: () => void }) => {
       id = base
       for (let n = 2; s.doctors.some((d) => d.id === id); n++) id = `${base}-${n}`
     }
-    const saved = saveDoctor({
+    const failed = await saveDoctor({
       ...f, id, name: `Dr. ${bare}`, specialty: f.specialty.trim(), qualifications: f.qualifications.trim(), experience: +f.experience, fee: +f.fee,
       languages: split(f.languages), focus: split(f.focus).length ? split(f.focus) : [f.specialty.trim()], bio: f.bio.trim() || `Dr. ${bare} is a ${f.specialty.trim().toLowerCase()} at Aura.`, slots: [...f.slots].sort(), days: [...f.days].sort(),
     })
-    toast(saved ? `Dr. ${bare} saved` : 'Saved for now, but this browser’s storage is full. Try a smaller photo.', saved ? 'good' : 'bad')
+    toast(failed ?? `Dr. ${bare} saved`, failed ? 'bad' : 'good')
+    if (failed && SHARED) return
     onDone()
   }
   const upcoming = f.id ? s.appointments.filter((a) => a.doctorId === f.id && a.date >= today() && (a.status === 'pending' || a.status === 'confirmed')).length : 0
@@ -70,7 +72,7 @@ const Editor = ({ start, onDone }: { start: Form; onDone: () => void }) => {
     <form onSubmit={submit} noValidate className="grid gap-5 sm:grid-cols-2">
       <div className="flex items-center gap-5 sm:col-span-2">
         <DoctorPhoto key={f.photo?.slice(-40)} doc={{ ...f, name: f.name.trim().length > 3 ? f.name : 'New Doctor', experience: 0, fee: 0, languages: [], focus: [] }} eager className="size-24 shrink-0 rounded-2xl" />
-        <div><label className="inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-semibold ring-1 ring-[#b4c8db] ring-inset focus-within:outline-3 focus-within:outline-teal-light hover:bg-sky-100">{f.photo ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" className="sr-only" onChange={upload} /></label><p className="mt-2 text-sm text-muted">Stays in this browser. Initials show if there’s no photo.</p></div>
+        <div><label className="inline-flex min-h-10 cursor-pointer items-center rounded-full px-4 text-sm font-semibold ring-1 ring-[#b4c8db] ring-inset focus-within:outline-3 focus-within:outline-teal-light hover:bg-sky-100">{f.photo ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" className="sr-only" onChange={upload} /></label><p className="mt-2 text-sm text-muted">{SHARED ? 'Shown on the public website.' : 'Stays in this browser.'} Initials show if there’s no photo.</p></div>
       </div>
       <Field label="Full name" error={err.name}>{(a) => <input {...a} className="field" maxLength={50} autoComplete="off" value={f.name} onChange={(e) => put({ name: e.target.value })} />}</Field>
       <Field label="Specialty" error={err.specialty}>{(a) => <><input {...a} list="specs" className="field" maxLength={40} value={f.specialty} onChange={(e) => put({ specialty: e.target.value })} /><datalist id="specs">{SPECIALTIES.map((x) => <option key={x.name} value={x.name} />)}</datalist></>}</Field>

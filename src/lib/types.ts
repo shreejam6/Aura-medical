@@ -40,6 +40,12 @@ export type State = {
   subscribers: string[]
   seededFrom: string
   seededTo: string
+  /** Shared database only: slots taken by other people, as doctor|date|time. */
+  busy?: Set<string>
+  /** Shared database only: an admin is signed in. */
+  admin?: boolean
+  /** Shared database only: the last refresh failed. */
+  offline?: boolean
 }
 export type Slot = { time: string; state: 'open' | 'booked' | 'past' }
 

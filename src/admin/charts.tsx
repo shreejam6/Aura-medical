@@ -34,7 +34,7 @@ export const RevenueChart = ({ data, height = 260 }: { data: Bucket[]; height?: 
       <Tooltip cursor={HOVER} content={({ active, payload }) => { const d = payload?.[0]?.payload as Bucket | undefined; return active && d ? <Tip title={d.full} rows={[['Revenue', inr(d.revenue)], ['Completed visits', String(d.visits)]]} /> : null }} />
       <Bar dataKey="revenue" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
         {data.map((d, i) => <Cell key={d.label} fill={i === data.length - 1 ? '#9ccbef' : '#1D5FBF'} />)}
-        <LabelList dataKey="revenue" position="top" content={(p) => { const i = p.index ?? -1; const max = data.reduce((m, d, j) => (d.revenue > data[m].revenue ? j : m), 0); return i === max || i === data.length - 1 ? <text x={Number(p.x) + Number(p.width) / 2} y={Number(p.y) - 8} textAnchor="middle" fontSize={12} fontWeight={600} fill="#0b1f44">{inrShort(Number(p.value))}</text> : null }} />
+        <LabelList dataKey="revenue" position="top" content={(p) => { const i = p.index ?? -1; const max = data.reduce((m, d, j) => (d.revenue > data[m].revenue ? j : m), 0); return p.value && (i === max || i === data.length - 1) ? <text x={Number(p.x) + Number(p.width) / 2} y={Number(p.y) - 8} textAnchor="middle" fontSize={12} fontWeight={600} fill="#0b1f44">{inrShort(Number(p.value))}</text> : null }} />
       </Bar>
     </BarChart>
   </ResponsiveContainer>
@@ -58,6 +58,7 @@ export const VisitsChart = ({ data, height = 260 }: { data: Bucket[]; height?: n
 /** Ranked horizontal bars, one hue, value at the tip. */
 export const Ranked = ({ rows, format }: { rows: { name: string; value: number; note?: string }[]; format: (n: number) => string }) => {
   const max = Math.max(1, ...rows.map((r) => r.value))
+  if (!rows.some((r) => r.value)) return <p className="py-8 text-center text-muted">No completed visits yet.</p>
   return (
     <ul className="grid gap-4">
       {rows.map((r) => (

@@ -2,11 +2,12 @@ import { Check, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Modal, StatusBadge, toast } from '../components/ui'
 import { fmtDate, fmtLong, fmtPhone, fmtTime, inr } from '../lib/dates'
-import { setStatus, useStore } from '../lib/store'
+import { deleteAppointment, setStatus, useStore } from '../lib/store'
+import { SHARED } from '../lib/remote'
 import { PAYMENT, STATUS, VISIT, type Appointment, type Status } from '../lib/types'
 
-export const change = (a: Appointment, status: Status) => {
-  const r = setStatus(a.id, status)
+export const change = async (a: Appointment, status: Status) => {
+  const r = await setStatus(a.id, status)
   if (r.ok) toast(`${a.patient.name}’s appointment is now ${STATUS[status].toLowerCase()}`)
   else toast(r.error, 'bad')
 }
@@ -35,6 +36,24 @@ export const StatusSelect = ({ a, className = '' }: { a: Appointment; className?
   </select>
 )
 
+/** Only website bookings can be deleted. The sample data stays. */
+const Remove = ({ a, onDone }: { a: Appointment; onDone: () => void }) => {
+  const [ask, setAsk] = useState(false)
+  if (!ask) return <Button variant="ghost" size="sm" className="mt-3 !text-alert hover:bg-alert-100" onClick={() => setAsk(true)}>Delete booking</Button>
+  const go = async () => {
+    const failed = await deleteAppointment(a.id)
+    if (failed) return toast(failed, 'bad')
+    toast('Booking deleted')
+    onDone()
+  }
+  return (
+    <div className="mt-4 rounded-2xl bg-alert-100 p-4">
+      <p>Delete this booking and {a.patient.name}’s details? This can’t be undone.</p>
+      <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="danger" onClick={go}>Delete booking</Button><Button size="sm" variant="outline" onClick={() => setAsk(false)}>Keep it</Button></div>
+    </div>
+  )
+}
+
 export const AppointmentDetail = ({ id, onClose }: { id: string | null; onClose: () => void }) => {
   const s = useStore()
   const a = s.appointments.find((x) => x.id === id)
@@ -50,6 +69,7 @@ export const AppointmentDetail = ({ id, onClose }: { id: string | null; onClose:
             ))}
           </dl>
           <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-mist p-4"><span className="font-semibold">Change status</span><StatusSelect a={a} /></div>
+          {a.source === 'website' && <Remove a={a} onDone={onClose} />}
         </>
       )}
     </Modal>
@@ -58,4 +78,4 @@ export const AppointmentDetail = ({ id, onClose }: { id: string | null; onClose:
 
 /** Marks bookings made on the website, as opposed to the built-in sample data. */
 export const WebTag = ({ a }: { a: Appointment }) =>
-  a.source === 'website' ? <span className="ml-2 rounded-md bg-sky-100 px-1.5 py-0.5 text-xs font-semibold text-teal-dark">Website</span> : null
+  !SHARED && a.source === 'website' ? <span className="ml-2 rounded-md bg-sky-100 px-1.5 py-0.5 text-xs font-semibold text-teal-dark">Website</span> : null

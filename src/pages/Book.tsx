@@ -10,7 +10,7 @@ import { SlotGrid } from '../components/SlotGrid'
 import { Button, DoctorPhoto, Field, LinkButton, StatusBadge, cx, toast } from '../components/ui'
 import { SPECIALTIES } from '../data/doctors'
 import { fmtDate, fmtLong, fmtPhone, fmtTime, inr } from '../lib/dates'
-import { BOOKING_WINDOW, book, cleanPhone, feeFor, isEmail, isPhone, openCount, slotsFor, useStore } from '../lib/store'
+import { BOOKING_WINDOW, book, cleanPhone, feeFor, getState, isEmail, isPhone, openCount, slotsFor, useStore } from '../lib/store'
 import { PAYMENT, VISIT, type Appointment, type Doctor, type VisitType } from '../lib/types'
 
 const STEPS = ['Specialty', 'Doctor', 'Visit type', 'Date', 'Time', 'Your details', 'Review', 'Confirm']
@@ -56,6 +56,7 @@ export default function Book() {
   const [details, setDetails] = useState<Details>(BLANK)
   const [errors, setErrors] = useState<Partial<Details>>({})
   const [agree, setAgree] = useState(false)
+  const [sending, setSending] = useState(false)
   const [done, setDone] = useState<Appointment | null>(null)
   const head = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -99,13 +100,16 @@ export default function Book() {
     }
     setStep(7)
   }
-  const confirm = () => {
-    if (!doc || !type || !date || !time || Object.keys(validate(details)).length) return
-    const r = book({ doctorId: doc.id, type, date, time, patient: { name: details.name.trim().replace(/\s+/g, ' '), phone: cleanPhone(details.phone), email: details.email.trim(), age: +details.age, reason: details.reason.trim() } })
+  const confirm = async () => {
+    if (sending || !doc || !type || !date || !time || Object.keys(validate(details)).length) return
+    setSending(true)
+    const r = await book({ doctorId: doc.id, type, date, time, patient: { name: details.name.trim().replace(/\s+/g, ' '), phone: cleanPhone(details.phone), email: details.email.trim(), age: +details.age, reason: details.reason.trim() } })
+    setSending(false)
     if (!r.ok) {
       toast(r.error, 'bad')
+      if (!r.retime) return
       setTime(null)
-      setStep(slotsFor(s, doc, date).some((x) => x.state === 'open') ? 5 : 4)
+      setStep(slotsFor(getState(), doc, date).some((x) => x.state === 'open') ? 5 : 4)
       return
     }
     if (!r.saved) toast('Booked, but this browser won’t save it. It will be lost when you close the tab.', 'bad')
@@ -129,7 +133,7 @@ export default function Book() {
   ]
   const primary = step === 6 ? <Button onClick={() => submitDetails()}>Review booking</Button>
     : step === 7 ? <Button onClick={() => setStep(8)}>Looks right</Button>
-      : step === 8 ? <Button variant="teal" disabled={!agree} onClick={confirm}>Confirm booking</Button>
+      : step === 8 ? <Button variant="teal" disabled={!agree || sending} onClick={confirm}>{sending ? 'Booking' : 'Confirm booking'}</Button>
         : filled[step - 1] ? <Button onClick={() => next(step)}>Continue</Button> : null
 
   return (

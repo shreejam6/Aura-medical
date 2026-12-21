@@ -60,11 +60,13 @@ const Header = () => {
 const Newsletter = () => {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!isEmail(email)) return setError('Enter an email address like name@example.com')
     setError('')
-    toast(subscribe(email) === 'added' ? 'Subscribed. This is a demo, so no emails will be sent.' : 'That address is already subscribed.')
+    let r
+    try { r = await subscribe(email) } catch (x) { return toast((x as Error).message, 'bad') }
+    toast(r === 'added' ? 'Subscribed. This is a demo, so no emails will be sent.' : 'That address is already subscribed.')
     setEmail('')
   }
   return (

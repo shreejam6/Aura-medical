@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { DAYS, fmtTime, inr, parse, today } from '../lib/dates'
 import { useStore } from '../lib/store'
+import { SHARED } from '../lib/remote'
 import { PageHead, Panel } from './Shell'
 import { Ranked, RevenueChart, Toggle, VisitsChart, WithTable } from './charts'
 import { byMonth, byWeek, revenue } from './stats'
@@ -24,14 +25,14 @@ export default function Analytics() {
   }, [s, span, doctor])
   return (
     <>
-      <PageHead title="Analytics" note="Last six months of sample data, plus anything booked in this demo.">
+      <PageHead title="Analytics" note={SHARED ? 'Counts bookings once you mark them completed.' : 'Last six months of sample data, plus anything booked in this demo.'}>
         <div className="flex flex-wrap items-center gap-3">
           <select aria-label="Doctor" value={doctor} onChange={(e) => setDoctor(e.target.value)} className="field !w-auto"><option value="">All doctors</option>{s.doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
           <Toggle label="Period" value={span} onChange={setSpan} options={[['week', 'Weekly'], ['month', 'Monthly']]} />
         </div>
       </PageHead>
       <dl className="mb-5 grid grid-cols-2 gap-6 rounded-3xl bg-white p-6 ring-1 ring-line lg:grid-cols-4">
-        {([['Revenue, six months', inr(v.total)], ['Completed visits', v.done.toLocaleString('en-IN')], ['Average per visit', inr(v.avg)], ['Cancelled', `${v.cancel}%`]] as const).map(([k, n]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="mt-1 text-sm text-muted">{k}</dt><dd className="title text-2xl sm:text-3xl">{n}</dd></div>)}
+        {([[SHARED ? 'Revenue' : 'Revenue, six months', inr(v.total)], ['Completed visits', v.done.toLocaleString('en-IN')], ['Average per visit', inr(v.avg)], ['Cancelled', `${v.cancel}%`]] as const).map(([k, n]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="mt-1 text-sm text-muted">{k}</dt><dd className="title text-2xl sm:text-3xl">{n}</dd></div>)}
       </dl>
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel title={`Revenue by ${span}`}><WithTable data={v.data}><RevenueChart data={v.data} /></WithTable><p className="text-sm text-muted">The lighter bar is the current {span}, still in progress.</p></Panel>
