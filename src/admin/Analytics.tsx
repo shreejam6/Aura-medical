@@ -4,7 +4,7 @@ import { useStore } from '../lib/store'
 import { SHARED } from '../lib/remote'
 import { PageHead, Panel } from './Shell'
 import { Ranked, RevenueChart, Toggle, VisitsChart, WithTable } from './charts'
-import { byMonth, byWeek, revenue } from './stats'
+import { byMonth, byWeek, countedOn, revenue } from './stats'
 
 export default function Analytics() {
   const s = useStore()
@@ -12,7 +12,7 @@ export default function Analytics() {
   const [doctor, setDoctor] = useState('')
   const v = useMemo(() => {
     const data = span === 'month' ? byMonth(s, 6, doctor) : byWeek(s, 12, doctor)
-    const past = s.appointments.filter((a) => a.date <= today() && (!doctor || a.doctorId === doctor))
+    const past = s.appointments.filter((a) => countedOn(a) <= today() && (!doctor || a.doctorId === doctor))
     const done = past.filter((a) => a.status === 'completed')
     const closed = done.length + past.filter((a) => a.status === 'cancelled').length
     const byDoc = s.doctors.map((d) => ({ name: d.name, value: revenue(s.appointments.filter((a) => a.doctorId === d.id)), note: d.specialty })).sort((a, b) => b.value - a.value)
