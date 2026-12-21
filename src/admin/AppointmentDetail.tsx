@@ -55,3 +55,7 @@ export const AppointmentDetail = ({ id, onClose }: { id: string | null; onClose:
     </Modal>
   )
 }
+
+/** Marks bookings made on the website, as opposed to the built-in sample data. */
+export const WebTag = ({ a }: { a: Appointment }) =>
+  a.source === 'website' ? <span className="ml-2 rounded-md bg-sky-100 px-1.5 py-0.5 text-xs font-semibold text-teal-dark">Website</span> : null

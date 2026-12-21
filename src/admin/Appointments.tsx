@@ -5,7 +5,7 @@ import { Button, Empty, StatusBadge } from '../components/ui'
 import { fmtDate, fmtPhone, fmtTime, inr, today } from '../lib/dates'
 import { useStore } from '../lib/store'
 import { STATUS, VISIT, type Status, type VisitType } from '../lib/types'
-import { AppointmentDetail, QuickActions, StatusSelect } from './AppointmentDetail'
+import { AppointmentDetail, QuickActions, StatusSelect, WebTag } from './AppointmentDetail'
 import { PageHead, Panel } from './Shell'
 
 const PER = 12
@@ -27,7 +27,13 @@ export default function Appointments() {
       .filter((a) => (when === 'all' ? true : when === 'today' ? a.date === t : when === 'past' ? a.date < t : a.date >= t))
       .filter((a) => (!status || a.status === status) && (!doctor || a.doctorId === doctor) && (!type || a.type === type))
       .filter((a) => !w || a.patient.name.toLowerCase().includes(w) || a.id.toLowerCase().includes(w) || (digits.length > 2 && a.patient.phone.includes(digits)) || (names.get(a.doctorId) ?? '').toLowerCase().includes(w))
-      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time) * (when === 'past' || (when === 'all' && status !== 'pending') ? -1 : 1))
+      .sort((a, b) => {
+        // Bookings made on the website come first, newest at the top, so they never sink below the sample data.
+        const web = Number(b.source === 'website') - Number(a.source === 'website')
+        if (web) return web
+        if (a.source === 'website') return b.createdAt.localeCompare(a.createdAt)
+        return (a.date + a.time).localeCompare(b.date + b.time) * (when === 'past' || (when === 'all' && status !== 'pending') ? -1 : 1)
+      })
   }, [s.appointments, text, status, doctor, type, when, names])
   const pages = Math.max(1, Math.ceil(list.length / PER))
   const page = Math.min(pages, Math.max(1, Number(get('page', '1')) || 1))
@@ -52,7 +58,7 @@ export default function Appointments() {
                 <thead className="text-sm text-muted"><tr>{['Patient', 'When', 'Doctor', 'Visit', 'Fee', 'Status', ''].map((h, i) => <th key={i} className="px-3 py-3 font-medium first:pl-6">{h || <span className="sr-only">Actions</span>}</th>)}</tr></thead>
                 <tbody>{rows.map((a) => (
                   <tr key={a.id} className="border-t border-line hover:bg-mist">
-                    <td className="py-2.5 pr-3 pl-6"><button onClick={() => setOpen(a.id)} className="rounded-lg text-left hover:text-teal"><span className="block font-semibold whitespace-nowrap">{a.patient.name}</span><span className="block text-sm text-muted">{a.id}</span></button></td>
+                    <td className="py-2.5 pr-3 pl-6"><button onClick={() => setOpen(a.id)} className="rounded-lg text-left hover:text-teal"><span className="block font-semibold whitespace-nowrap">{a.patient.name}<WebTag a={a} /></span><span className="block text-sm text-muted">{a.id}</span></button></td>
                     <td className="px-3 whitespace-nowrap">{fmtDate(a.date)}<span className="block text-sm text-muted">{fmtTime(a.time)}</span></td>
                     <td className="px-3 whitespace-nowrap">{names.get(a.doctorId) ?? 'Removed doctor'}</td>
                     <td className="px-3 whitespace-nowrap">{VISIT[a.type].short}</td>
@@ -65,7 +71,7 @@ export default function Appointments() {
             </div>
             <ul className="md:hidden">{rows.map((a) => (
               <li key={a.id} className="border-b border-line p-4">
-                <button onClick={() => setOpen(a.id)} className="flex w-full items-start justify-between gap-3 text-left"><span><span className="block font-semibold">{a.patient.name}</span><span className="block text-sm text-muted">{fmtDate(a.date)}, {fmtTime(a.time)}</span><span className="block text-sm text-muted">{names.get(a.doctorId)}, +91 {fmtPhone(a.patient.phone)}</span></span><StatusBadge status={a.status} /></button>
+                <button onClick={() => setOpen(a.id)} className="flex w-full items-start justify-between gap-3 text-left"><span><span className="block font-semibold">{a.patient.name}<WebTag a={a} /></span><span className="block text-sm text-muted">{fmtDate(a.date)}, {fmtTime(a.time)}</span><span className="block text-sm text-muted">{names.get(a.doctorId)}, +91 {fmtPhone(a.patient.phone)}</span></span><StatusBadge status={a.status} /></button>
                 <div className="mt-3 flex items-center justify-between"><StatusSelect a={a} /><QuickActions a={a} /></div>
               </li>
             ))}</ul>

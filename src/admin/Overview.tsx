@@ -17,6 +17,7 @@ export default function Overview() {
   const count = (f: (a: (typeof s.appointments)[0]) => boolean) => s.appointments.filter(f).length
   const todays = s.appointments.filter((a) => a.date === t && a.status !== 'cancelled').sort((a, b) => a.time.localeCompare(b.time))
   const waiting = s.appointments.filter((a) => a.status === 'pending').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  const web = s.appointments.filter((a) => a.source === 'website').sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const data = useMemo(() => (span === 'month' ? byMonth(s) : byWeek(s)), [s, span])
   const rev = useMemo(() => monthDelta(s), [s])
   const name = (id: string) => s.doctors.find((d) => d.id === id)?.name ?? 'Removed doctor'
@@ -36,6 +37,16 @@ export default function Overview() {
         <div className="grid grid-cols-2 content-center gap-x-4 gap-y-5 rounded-3xl bg-white p-6 ring-1 ring-line sm:col-span-2 sm:grid-cols-5 xl:col-span-1">
           {tiles.map(([l, n, to]) => <Link key={l} to={to} className="group rounded-xl"><p className="title text-3xl group-hover:text-teal">{n.toLocaleString('en-IN')}</p><p className="mt-1 text-sm leading-snug text-muted">{l}</p></Link>)}
         </div>
+      </div>
+      <div className="mt-5">
+        <Panel title="New bookings from the website" action={web.length > 0 && <Link to="/admin/appointments?when=all" className="text-sm font-semibold text-teal-dark underline underline-offset-4">See all {web.length}</Link>}>
+          {web.length ? <ul>{web.slice(0, 5).map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-0">
+              <button onClick={() => setOpen(a.id)} className="min-w-0 flex-1 rounded-lg text-left hover:text-teal"><span className="block truncate font-semibold">{a.patient.name}</span><span className="block text-sm text-muted">{fmtDate(a.date)}, {fmtTime(a.time)}, {name(a.doctorId)}</span></button>
+              <StatusBadge status={a.status} /><QuickActions a={a} />
+            </li>
+          ))}</ul> : <p className="py-4 text-muted">No website bookings in this browser yet. Bookings made on another device or at another web address don’t appear here.</p>}
+        </Panel>
       </div>
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
         <Panel title="Revenue, sample data" action={<Toggle label="Period" value={span} onChange={setSpan} options={[['week', 'Weekly'], ['month', 'Monthly']]} />}><WithTable data={data}><RevenueChart data={data} height={280} /></WithTable></Panel>
